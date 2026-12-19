@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Research Paper Reverse Engineer — Interactive Knowledge Graph</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #060913; --card: #0c1324; --elev: #121c34; --line: rgba(148,163,184,0.18);
+    --text: #f8fafc; --muted: #94a3b8; --blue: #4f8bff; --teal: #2dd4bf;
+    --violet: #a78bfa; --amber: #fbbf24; --coral: #ff6b6b; --yellow: #ffd400;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(circle at 10% 8%, rgba(79,139,255,0.10), transparent 36%), radial-gradient(circle at 88% 15%, rgba(167,139,250,0.08), transparent 35%);
+    color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif; padding: 28px 22px 68px; line-height: 1.55;
+  }
+  .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+  h1 { font-family: 'Space Grotesk', sans-serif; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; }
+  h1 .hl { color: var(--yellow); }
+  .sub { color: var(--muted); font-size: 14.5px; margin-top: 4px; max-width: 720px; }
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab { background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+  .tab.active { background: rgba(79,139,255,0.18); color: var(--blue); border-color: rgba(79,139,255,0.5); }
+  .grid-main { display: grid; grid-template-columns: 1.35fr 0.65fr; gap: 20px; align-items: start; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.07); }
+  .card h2 { font-size: 18px; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .badge { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; padding: 3px 9px; border-radius: 999px; font-weight: 700; }
+  .b-blue { background: rgba(79,139,255,0.16); color: var(--blue); }
+  .b-teal { background: rgba(45,212,191,0.16); color: var(--teal); }
+  .b-violet { background: rgba(167,139,250,0.16); color: var(--violet); }
+  .b-amber { background: rgba(251,191,36,0.16); color: var(--amber); }
+  .b-coral { background: rgba(255,107,107,0.16); color: var(--coral); }
+  .node { cursor: pointer; transition: transform 0.15s ease, opacity 0.15s ease; }
+  .node:hover { opacity: 0.9; }
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .fbtn { background: var(--elev); color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 5px 11px; font-size: 13px; cursor: pointer; font-weight: 600; }
+  .fbtn.active { color: #fff; border-color: var(--teal); background: rgba(45,212,191,0.14); }
+  .inspector { background: var(--elev); border: 1px solid rgba(79,139,255,0.38); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .inspector h3 { font-size: 19px; color: var(--teal); }
+  .kv { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; border-bottom: 1px solid rgba(148,163,184,0.12); padding-bottom: 6px; }
+  .kv span:first-child { color: var(--muted); }
+  .kv span:last-child { font-family: 'JetBrains Mono', monospace; font-weight: 700; text-align: right; }
+  .cite-btn { display: inline-flex; align-items: center; gap: 6px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; color: var(--yellow); background: rgba(255,212,0,0.10); border: 1px solid rgba(255,212,0,0.35); padding: 7px 12px; border-radius: 10px; text-decoration: none; width: fit-content; }
+  .cite-btn:hover { background: rgba(255,212,0,0.18); }
+  .math-box { font-family: 'JetBrains Mono', monospace; background: #070c17; border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; color: var(--teal); font-size: 13px; margin: 8px 0; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid rgba(148,163,184,0.12); text-align: left; vertical-align: top; }
+  th { background: var(--elev); color: #cbd5e1; font-size: 13px; }
+  td a { color: var(--blue); text-decoration: none; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+  td a:hover { text-decoration: underline; }
+  .callout { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.38); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #fde68a; }
+  .callout.red { background: rgba(255,107,107,0.08); border-color: rgba(255,107,107,0.38); color: #fecaca; }
+  .hidden { display: none !important; }
+  .evo-step { background: var(--elev); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+  @media (max-width: 960px) { .grid-main, .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Research Paper Reverse Engineer: <span class="hl">2017 → 2020 Evolution</span></h1>
+      <p class="sub">Synthesized via <strong>3 parallel paper-analysis subagents</strong> across the full arXiv PDFs in <code>inputs/1_research_papers/</code> — every metric, equation, and discrepancy linked directly to its exact PDF page.</p>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="showTab('graph', this)">Knowledge Graph</button>
+      <button class="tab" onclick="showTab('math', this)">Evolution &amp; Math</button>
+      <button class="tab" onclick="showTab('bench', this)">Results &amp; Strengths</button>
+      <button class="tab" onclick="showTab('contra', this)">Contradictions &amp; Uncertain</button>
+    </div>
+  </div>
+
+  <!-- TAB 1: INTERACTIVE GRAPH -->
+  <div id="tab-graph" class="grid-main">
+    <div class="card">
+      <h2>Concept Constellation <span class="badge b-blue">3 Papers • 11 Nodes</span></h2>
+      <div class="filter-row">
+        <button class="fbtn active" onclick="filterPaper('all', this)">All Papers</button>
+        <button class="fbtn" onclick="filterPaper('t2017', this)">Transformer (2017)</button>
+        <button class="fbtn" onclick="filterPaper('b2018', this)">BERT (2018)</button>
+        <button class="fbtn" onclick="filterPaper('r2020', this)">RAG (2020)</button>
+      </div>
+      <svg viewBox="0 0 760 470" style="width:100%; height:auto; display:block;">
+        <!-- Cross-paper evolution edges -->
+        <line x1="140" y1="88" x2="380" y2="88" stroke="#4f8bff" stroke-width="2.6" opacity="0.85"/>
+        <line x1="380" y1="88" x2="620" y2="88" stroke="#2dd4bf" stroke-width="2.6" opacity="0.85"/>
+        <path d="M 140 122 Q 380 185 620 122" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-dasharray="6 5" opacity="0.65"/>
+
+        <!-- Internal edges -->
+        <line x1="140" y1="122" x2="100" y2="215" stroke="#4f8bff" stroke-width="1.8"/>
+        <line x1="140" y1="122" x2="180" y2="310" stroke="#4f8bff" stroke-width="1.8" stroke-dasharray="4 4"/>
+        <line x1="100" y1="268" x2="180" y2="310" stroke="#4f8bff" stroke-width="1.5" opacity="0.6"/>
+
+        <line x1="380" y1="122" x2="310" y2="215" stroke="#2dd4bf" stroke-width="1.8"/>
+        <line x1="380" y1="122" x2="430" y2="215" stroke="#2dd4bf" stroke-width="1.8"/>
+        <line x1="380" y1="122" x2="380" y2="310" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 4"/>
+        <line x1="310" y1="268" x2="565" y2="215" stroke="#2dd4bf" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.7"/>
+
+        <line x1="620" y1="122" x2="565" y2="215" stroke="#a78bfa" stroke-width="1.8"/>
+        <line x1="620" y1="122" x2="665" y2="310" stroke="#a78bfa" stroke-width="1.8"/>
+        <line x1="565" y1="268" x2="610" y2="395" stroke="#ff6b6b" stroke-width="1.8" stroke-dasharray="4 4"/>
+        <line x1="665" y1="364" x2="610" y2="395" stroke="#a78bfa" stroke-width="1.8"/>
+
+        <!-- Positional trade-off edge -->
+        <line x1="180" y1="336" x2="380" y2="336" stroke="#fbbf24" stroke-width="1.8" stroke-dasharray="4 4"/>
+
+        <!-- Paper Core Nodes -->
+        <g class="node" data-paper="t2017" onclick="inspect('attn')">
+          <rect x="46" y="54" width="188" height="68" rx="14" fill="#101d36" stroke="#4f8bff" stroke-width="2.6"/>
+          <text x="140" y="83" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="800">Transformer (2017)</text>
+          <text x="140" y="105" text-anchor="middle" fill="#4f8bff" font-size="12.5" font-family="JetBrains Mono">65M / 213M • p.3</text>
+        </g>
+        <g class="node" data-paper="b2018" onclick="inspect('bert')">
+          <rect x="286" y="54" width="188" height="68" rx="14" fill="#101d36" stroke="#2dd4bf" stroke-width="2.6"/>
+          <text x="380" y="83" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="800">BERT (2018)</text>
+          <text x="380" y="105" text-anchor="middle" fill="#2dd4bf" font-size="12.5" font-family="JetBrains Mono">110M / 340M • p.3</text>
+        </g>
+        <g class="node" data-paper="r2020" onclick="inspect('rag')">
+          <rect x="526" y="54" width="188" height="68" rx="14" fill="#101d36" stroke="#a78bfa" stroke-width="2.6"/>
+          <text x="620" y="83" text-anchor="middle" fill="#fff" font-size="14.5" font-weight="800">RAG (2020)</text>
+          <text x="620" y="105" text-anchor="middle" fill="#a78bfa" font-size="12.5" font-family="JetBrains Mono">DPR + BART • p.2</text>
+        </g>
+
+        <!-- Sub-concept nodes -->
+        <g class="node" data-paper="t2017" onclick="inspect('mha')">
+          <rect x="22" y="215" width="156" height="53" rx="11" fill="#0d172c" stroke="#4f8bff"/>
+          <text x="100" y="239" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Multi-Head Attn</text>
+          <text x="100" y="257" text-anchor="middle" fill="#94a3b8" font-size="12">h=8, d_k=64 • p.4–5</text>
+        </g>
+        <g class="node" data-paper="t2017" onclick="inspect('sinpe')">
+          <rect x="100" y="310" width="160" height="53" rx="11" fill="#0d172c" stroke="#fbbf24"/>
+          <text x="180" y="334" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Sinusoidal PE</text>
+          <text x="180" y="352" text-anchor="middle" fill="#fbbf24" font-size="12">Fixed Waves • p.6</text>
+        </g>
+
+        <g class="node" data-paper="b2018" onclick="inspect('mlm')">
+          <rect x="232" y="215" width="154" height="53" rx="11" fill="#0d172c" stroke="#2dd4bf"/>
+          <text x="309" y="239" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">MLM 80/10/10</text>
+          <text x="309" y="257" text-anchor="middle" fill="#94a3b8" font-size="12">15% Masked • p.4</text>
+        </g>
+        <g class="node" data-paper="b2018" onclick="inspect('nsp')">
+          <rect x="394" y="215" width="132" height="53" rx="11" fill="#0d172c" stroke="#2dd4bf"/>
+          <text x="460" y="239" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">NSP + [CLS]</text>
+          <text x="460" y="257" text-anchor="middle" fill="#94a3b8" font-size="12">97–98% Acc • p.4</text>
+        </g>
+        <g class="node" data-paper="b2018" onclick="inspect('learnpe')">
+          <rect x="300" y="310" width="160" height="53" rx="11" fill="#0d172c" stroke="#fbbf24"/>
+          <text x="380" y="334" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">Learned PE (512)</text>
+          <text x="380" y="352" text-anchor="middle" fill="#fbbf24" font-size="12">128→512 sched • p.13</text>
+        </g>
+
+        <g class="node" data-paper="r2020" onclick="inspect('dpr')">
+          <rect x="492" y="215" width="146" height="53" rx="11" fill="#0d172c" stroke="#ff6b6b"/>
+          <text x="565" y="239" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">DPR Bi-Encoder</text>
+          <text x="565" y="257" text-anchor="middle" fill="#94a3b8" font-size="12">2× BERT_BASE • p.3</text>
+        </g>
+        <g class="node" data-paper="r2020" onclick="inspect('bart')">
+          <rect x="590" y="310" width="150" height="53" rx="11" fill="#0d172c" stroke="#a78bfa"/>
+          <text x="665" y="334" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">BART-large Gen</text>
+          <text x="665" y="352" text-anchor="middle" fill="#94a3b8" font-size="12">400M Seq2Seq • p.3</text>
+        </g>
+        <g class="node" data-paper="r2020" onclick="inspect('faiss')">
+          <rect x="518" y="395" width="184" height="53" rx="11" fill="#0d172c" stroke="#ff6b6b"/>
+          <text x="610" y="419" text-anchor="middle" fill="#fff" font-size="13" font-weight="700">FAISS HNSW Index</text>
+          <text x="610" y="437" text-anchor="middle" fill="#ff6b6b" font-size="12">21M Wiki Chunks • p.4</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="card">
+      <h2>Source Node Inspector</h2>
+      <div class="inspector">
+        <h3 id="ins-title">Transformer (2017)</h3>
+        <p id="ins-desc" style="font-size:14px; color:#cbd5e1;">Replaced RNNs and convolutions completely with stacked multi-head self-attention, achieving O(1) sequential operations and O(1) maximum path length between any two tokens.</p>
+        <div class="kv"><span>Architecture</span><span id="ins-arch">Encoder–Decoder (N=6 / N=6)</span></div>
+        <div class="kv"><span>Dimensions</span><span id="ins-dim">d=512, d_ff=2048, h=8</span></div>
+        <div class="kv"><span>Parameters</span><span id="ins-params">65M (Base) / 213M (Big)</span></div>
+        <div class="kv"><span>Plain-English Role</span><span id="ins-role">Parallel sequence blueprint</span></div>
+        <a id="ins-link" class="cite-btn" href="../inputs/1_research_papers/attention_is_all_you_need.pdf#page=3" target="_blank">📄 Open PDF p.3 ↗</a>
+      </div>
+      <div class="callout" style="margin-top:16px;">
+        <strong>Internal Paper Discrepancies Caught:</strong><br>
+        • <strong>Transformer:</strong> EN-FR Big is <code>41.8 BLEU</code> (Abstract p.1, Table 2 p.8) vs. <code>41.0 BLEU</code> (§6.1 prose p.8).<br>
+        • <strong>RAG:</strong> Jeopardy Factuality "Both good" is <code>17%</code> (p.6 prose) vs. <code>11.7%</code> (Table 4 p.8).
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: EVOLUTION & PLAIN-ENGLISH MATH -->
+  <div id="tab-math" class="hidden" style="display:flex; flex-direction:column; gap:18px;">
+    <div class="grid-3">
+      <div class="evo-step" style="border-color:rgba(79,139,255,0.4);">
+        <span class="badge b-blue">2017 • STAGE 1</span>
+        <h3>Attention Is All You Need</h3>
+        <p style="font-size:13.5px; color:var(--muted);">Proves you can throw away slow step-by-step RNN loops and process every word together using attention weights.</p>
+        <div class="math-box">Attention(Q,K,V) = softmax(QKᵀ / √d_k) V</div>
+        <p style="font-size:13.5px;"><strong>Plain English:</strong> Score how well every word ("query") matches every other word ("key"), shrink huge scores by <code>√d_k</code> so learning doesn't freeze, turn scores into percentages, and blend the word meanings ("values").</p>
+        <a class="cite-btn" href="../inputs/1_research_papers/attention_is_all_you_need.pdf#page=4" target="_blank">PDF p.4 ↗</a>
+      </div>
+      <div class="evo-step" style="border-color:rgba(45,212,191,0.4);">
+        <span class="badge b-teal">2018 • STAGE 2</span>
+        <h3>BERT (Bidirectional Encoder)</h3>
+        <p style="font-size:13.5px; color:var(--muted);">Keeps only the Transformer encoder, scales up depth (12–24 layers), swaps ReLU for GELU, and teaches deep left+right reading.</p>
+        <div class="math-box">Loss = Mean(MLM 15%) + Mean(NSP IsNext)</div>
+        <p style="font-size:13.5px;"><strong>Plain English:</strong> Cover 15% of words (80% <code>[MASK]</code>, 10% random, 10% unchanged) so the model learns context clues from both sides — and ask whether sentence B really follows sentence A.</p>
+        <a class="cite-btn" href="../inputs/1_research_papers/bert_pretraining_2018.pdf#page=4" target="_blank">PDF p.4 &amp; p.13 ↗</a>
+      </div>
+      <div class="evo-step" style="border-color:rgba(167,139,250,0.4);">
+        <span class="badge b-violet">2020 • STAGE 3</span>
+        <h3>RAG (Hybrid Memory)</h3>
+        <p style="font-size:13.5px; color:var(--muted);">Stops forcing model weights to memorize every fact. Pairs two <code>BERT_BASE</code> retrievers with a 400M <code>BART-large</code> writer over 21M Wikipedia chunks.</p>
+        <div class="math-box">RAG-Seq: Σ_z p_η(z|x) · Π_i p_θ(y_i|x,z,y_&lt;i)<br>RAG-Tok: Π_i Σ_z p_η(z|x) · p_θ(y_i|x,z,y_&lt;i)</div>
+        <p style="font-size:13.5px;"><strong>Plain English:</strong> <strong>RAG-Sequence</strong> reads 1 top passage to write the whole answer; <strong>RAG-Token</strong> can consult a different passage for each individual word, weaving multi-source facts together.</p>
+        <a class="cite-btn" href="../inputs/1_research_papers/rag_lewis_2020.pdf#page=3" target="_blank">PDF p.3 ↗</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Additional Key Equations &amp; Training Mechanics</h2>
+      <table>
+        <thead><tr><th>Mechanism</th><th>Formula / Rule</th><th>Plain-English Purpose</th><th>PDF Ref</th></tr></thead>
+        <tbody>
+          <tr><td>Multi-Head Attention</td><td><code>Concat(head₁…head_h) W^O</code></td><td>Splits attention into 8 parallel lenses so syntax and meaning don't blur into one average.</td><td><a href="../inputs/1_research_papers/attention_is_all_you_need.pdf#page=5" target="_blank">Transf. p.5</a></td></tr>
+          <tr><td>Sinusoidal PE</td><td><code>sin/cos(pos / 10000^(2i/d))</code></td><td>Unique wave timestamp per position so relative distance is a simple linear shift.</td><td><a href="../inputs/1_research_papers/attention_is_all_you_need.pdf#page=6" target="_blank">Transf. p.6</a></td></tr>
+          <tr><td>Warmup LR Schedule</td><td><code>d^(-0.5)·min(step^-0.5, step·w^-1.5)</code></td><td>Ramps learning rate gently for 4,000 steps, then cools down slowly.</td><td><a href="../inputs/1_research_papers/attention_is_all_you_need.pdf#page=7" target="_blank">Transf. p.7</a></td></tr>
+          <tr><td>BERT Input Sum</td><td><code>Tok + Segment + Position</code></td><td>Tells BERT what the word is, whether it belongs to sentence A or B, and its slot (≤512).</td><td><a href="../inputs/1_research_papers/bert_pretraining_2018.pdf#page=4" target="_blank">BERT p.4–5</a></td></tr>
+          <tr><td>DPR Retrieval Score</td><td><code>p_η(z|x) ∝ exp(d(z)ᵀ q(x))</code></td><td>Turns question and Wikipedia chunk into vectors; dot-product similarity ranks top-k docs.</td><td><a href="../inputs/1_research_papers/rag_lewis_2020.pdf#page=3" target="_blank">RAG p.3</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: HEADLINE RESULTS & STRENGTHS -->
+  <div id="tab-bench" class="hidden" style="display:flex; flex-direction:column; gap:18px;">
+    <div class="card">
+      <h2>Verified Headline Results (Verbatim From PDFs)</h2>
+      <table>
+        <thead><tr><th>Paper</th><th>Hardware / Compute</th><th>Core Metric</th><th>Key Strength</th><th>PDF Ref</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Transformer (2017)</strong></td><td>8× NVIDIA P100 (12h Base / 3.5d Big)</td><td>EN-DE <strong>28.4 BLEU</strong>; WSJ Parsing <strong>92.7 F1</strong> (semi-sup)</td><td>O(1) sequential ops &amp; O(1) max path length beat RNNs and CNNs.</td><td><a href="../inputs/1_research_papers/attention_is_all_you_need.pdf#page=8" target="_blank">p.7–10</a></td></tr>
+          <tr><td><strong>BERT (2018)</strong></td><td>4–16 Cloud TPUs (4 days each)</td><td>GLUE <strong>80.5%</strong> (+7.7 vs GPT); SQuAD v2.0 <strong>83.1 F1</strong>; SWAG <strong>86.3%</strong></td><td>1 output layer fine-tunes in ≤1h on 1 TPU across 11 NLP tasks.</td><td><a href="../inputs/1_research_papers/bert_pretraining_2018.pdf#page=6" target="_blank">p.5–7,13</a></td></tr>
+          <tr><td><strong>RAG (2020)</strong></td><td>Frozen 21M Wiki FAISS + Adam fine-tune</td><td>NQ <strong>44.5 EM</strong>; WQ <strong>45.5 EM</strong>; CT <strong>52.2 EM</strong>; FEVER-3 <strong>72.5%</strong></td><td>Hot-swapping 2016↔2018 Wiki indices flips leader answers (68–70% vs 4–12%).</td><td><a href="../inputs/1_research_papers/rag_lewis_2020.pdf#page=6" target="_blank">p.6–8</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Explicit Complexity Comparison <span class="badge b-blue">Transf. Table 1</span></h2>
+        <p style="font-size:13.5px; color:var(--muted); margin-bottom:8px;">Self-Attention is cheaper than RNNs whenever sentence length <code>n &lt; d</code>, but scales quadratically for very long sequences.</p>
+        <table>
+          <thead><tr><th>Layer</th><th>Per-Layer</th><th>Seq. Ops</th><th>Max Path</th></tr></thead>
+          <tbody>
+            <tr><td>Self-Attention</td><td><code>O(n²·d)</code></td><td><code>O(1)</code></td><td><code>O(1)</code></td></tr>
+            <tr><td>Recurrent (RNN)</td><td><code>O(n·d²)</code></td><td><code>O(n)</code></td><td><code>O(n)</code></td></tr>
+            <tr><td>Convolutional</td><td><code>O(k·n·d²)</code></td><td><code>O(1)</code></td><td><code>O(log_k n)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <h2>Where Non-Parametric RAG Shines <span class="badge b-violet">RAG p.6–8</span></h2>
+        <p style="font-size:13.5px; color:#cbd5e1; margin-bottom:8px;">• <strong>11.8% NQ Exact Match</strong> even when the answer is absent from all retrieved passages (extractive readers score 0%).</p>
+        <p style="font-size:13.5px; color:#cbd5e1; margin-bottom:8px;">• Human eval on Jeopardy QGen (452 pairs): RAG-Token beats BART on factuality (<strong>42.7% vs 7.1%</strong>) and specificity (<strong>37.4% vs 16.8%</strong>).</p>
+        <p style="font-size:13.5px; color:#cbd5e1;">• Tri-gram diversity jumps from <strong>32.4% → 53.8%</strong> (Jeopardy) without special diversity decoding.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4: CONTRADICTIONS, TRADE-OFFS & UNCERTAIN CLAIMS -->
+  <div id="tab-contra" class="hidden" style="display:flex; flex-direction:column; gap:18px;">
+    <div class="card">
+      <h2>Genuine Contradictions vs. Architectural Trade-offs</h2>
+      <table>
+        <thead><tr><th>Topic</th><th>Paper A</th><th>Paper B</th><th>Classification</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Internal Discrepancy: EN-FR Big BLEU</strong></td>
+            <td>Abstract (p.1) &amp; Table 2 (p.8): <strong>41.8 BLEU</strong></td>
+            <td>§6.1 prose (p.8): <strong>41.0 BLEU</strong></td>
+            <td><span class="badge b-coral">Real In-Paper Conflict</span></td>
+          </tr>
+          <tr>
+            <td><strong>Internal Discrepancy: Jeopardy Factuality</strong></td>
+            <td>Body text (p.6): "Both good" = <strong>17%</strong></td>
+            <td>Table 4 (p.8): "Both good" = <strong>11.7%</strong></td>
+            <td><span class="badge b-coral">Real In-Paper Conflict</span></td>
+          </tr>
+          <tr>
+            <td><strong>Where World Facts Live</strong></td>
+            <td>BERT stores world knowledge inside 110M–340M static weights (<a href="../inputs/1_research_papers/bert_pretraining_2018.pdf#page=1" target="_blank">p.1–2</a>).</td>
+            <td>RAG argues parametric memory alone hallucinates &amp; can't be updated easily (<a href="../inputs/1_research_papers/rag_lewis_2020.pdf#page=1" target="_blank">p.1</a>).</td>
+            <td><span class="badge b-teal">Genuine Design Shift</span></td>
+          </tr>
+          <tr>
+            <td><strong>Positional Order</strong></td>
+            <td>Transformer uses fixed sinusoids hoping to extrapolate beyond training lengths (<a href="../inputs/1_research_papers/attention_is_all_you_need.pdf#page=6" target="_blank">p.6</a>).</td>
+            <td>BERT uses learned positional embeddings hard-capped at 512 tokens (<a href="../inputs/1_research_papers/bert_pretraining_2018.pdf#page=13" target="_blank">p.13</a>).</td>
+            <td><span class="badge b-amber">Design Trade-off</span></td>
+          </tr>
+          <tr>
+            <td><strong>Dense vs. Keyword Retrieval</strong></td>
+            <td>RAG shows learned dense DPR crushes BM25 on Open-Domain QA (NQ 44.0 vs 31.8, <a href="../inputs/1_research_papers/rag_lewis_2020.pdf#page=8" target="_blank">p.8</a>).</td>
+            <td>Same paper admits <strong>BM25 beats DPR on FEVER</strong> (75.1 vs 74.5 FVR-3, <a href="../inputs/1_research_papers/rag_lewis_2020.pdf#page=8" target="_blank">p.8</a>).</td>
+            <td><span class="badge b-amber">Task-Dependent Split</span></td>
+          </tr>
+          <tr>
+            <td><strong>Dropping the Decoder</strong></td>
+            <td>Transformer uses Encoder + Decoder for sequence translation (<a href="../inputs/1_research_papers/attention_is_all_you_need.pdf#page=3" target="_blank">p.3</a>).</td>
+            <td>BERT drops the decoder completely (<a href="../inputs/1_research_papers/bert_pretraining_2018.pdf#page=3" target="_blank">p.3–4</a>).</td>
+            <td><span class="badge b-blue">Scope Difference (NOT contradiction)</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout red">
+      <strong>Uncertain Cross-Paper Claims Explicitly Flagged:</strong><br>
+      1. <strong>"Zero retrieval supervision" in RAG (p.3 vs p.5):</strong> Joint fine-tuning uses no passage labels, <em>but</em> the DPR retriever is initialized from a checkpoint already trained with answer-containing passage supervision on TriviaQA and NQ — so RAG is not strictly unsupervised end-to-end.<br>
+      2. <strong>Sinusoidal length extrapolation (Transformer p.6):</strong> Stated as a hypothesis ("may allow the model to extrapolate"), without empirical proof on lengths much longer than training.<br>
+      3. <strong>Static document encoder (RAG p.4):</strong> <code>BERT_d</code> and the FAISS index stay frozen during fine-tuning; it remains uncertain how much extra accuracy periodic re-indexing would add on non-Wikipedia domains.<br>
+      4. <strong>Uninspected appendices:</strong> Transformer pp. 12–15 (attention plots / refs) and RAG pp. 12–19 (Appendices A–F) were outside the primary text scan (pp. 1–11).
+    </div>
+  </div>
+</div>
+
+<script>
+const NODES = {
+  attn: { title:"Transformer (2017)", desc:"Replaced RNNs and convolutions completely with stacked multi-head self-attention, achieving O(1) sequential operations and O(1) maximum path length between any two tokens.", arch:"Encoder–Decoder (N=6 / N=6)", dim:"d=512, d_ff=2048, h=8", params:"65M (Base) / 213M (Big)", role:"Parallel sequence blueprint", href:"../inputs/1_research_papers/attention_is_all_you_need.pdf#page=3", pl:"p.3" },
+  bert: { title:"BERT (2018)", desc:"Deep bidirectional Transformer encoder pre-trained jointly on Masked Language Modeling and Next Sentence Prediction over 3.3B words (BooksCorpus + Wikipedia).", arch:"Encoder-Only (GELU)", dim:"Base L=12,H=768 / Large L=24,H=1024", params:"110M (Base) / 340M (Large)", role:"Bidirectional language backbone", href:"../inputs/1_research_papers/bert_pretraining_2018.pdf#page=3", pl:"p.3" },
+  rag: { title:"RAG (2020)", desc:"Combines parametric generation (BART-large) with a non-parametric Wikipedia vector index queried by a DPR bi-encoder, allowing updates by swapping the index.", arch:"Retriever + Seq2Seq Generator", dim:"Top-k ∈ {5, 10} passages", params:"2× BERT_BASE + 400M BART", role:"Grounded, updatable memory", href:"../inputs/1_research_papers/rag_lewis_2020.pdf#page=2", pl:"p.2" },
+  mha: { title:"Multi-Head Attention", desc:"Projects Q, K, V into 8 parallel subspaces so the model attends to different syntactic and semantic relations simultaneously instead of averaging them into one head.", arch:"Scaled Dot-Product × 8", dim:"d_k = d_v = 64 (Base)", params:"Shared across stack", role:"Stops attention averaging blur", href:"../inputs/1_research_papers/attention_is_all_you_need.pdf#page=5", pl:"p.5" },
+  sinpe: { title:"Sinusoidal Positional Encoding", desc:"Adds fixed multi-frequency sine/cosine waves to token embeddings so shifted positions become linear functions — nearly tied with learned PE (25.8 vs 25.7 BLEU).", arch:"Fixed Geometric Waves", dim:"2π to 10000·2π", params:"0 learned params", role:"Order without recurrence", href:"../inputs/1_research_papers/attention_is_all_you_need.pdf#page=6", pl:"p.6" },
+  mlm: { title:"Masked LM (80/10/10 Rule)", desc:"Masks 15% of WordPiece tokens uniformly: 80% [MASK], 10% random token, 10% unchanged. Mitigates pre-train/fine-tune mismatch since [MASK] never appears downstream.", arch:"Cloze Cross-Entropy", dim:"30,000 WordPiece vocab", params:"15% tokens/batch", role:"Deep left+right context", href:"../inputs/1_research_papers/bert_pretraining_2018.pdf#page=4", pl:"p.4" },
+  nsp: { title:"Next Sentence Prediction + [CLS]", desc:"50% real next sentence (IsNext) vs 50% random sentence (NotNext), scored from [CLS] vector C. Hits 97–98% accuracy; removing it drops QNLI by 3.5 pts.", arch:"Binary Sentence Pair Head", dim:"C ∈ ℝ^H ([CLS])", params:"Lightweight pre-train head", role:"Cross-sentence QA/NLI signal", href:"../inputs/1_research_papers/bert_pretraining_2018.pdf#page=4", pl:"p.4" },
+  learnpe: { title:"Learned Positional Embeddings (512)", desc:"Trains at max length 128 for 90% of steps, then length 512 for the final 10% to learn positional embeddings while managing quadratic attention cost.", arch:"Learned Lookup Table", dim:"Max 512 tokens", params:"512 × H", role:"Compute-saving schedule", href:"../inputs/1_research_papers/bert_pretraining_2018.pdf#page=13", pl:"p.13" },
+  dpr: { title:"DPR Bi-Encoder Retriever", desc:"Uses two BERT_BASE encoders (query q(x) and document d(z)). Document encoder stays frozen during RAG fine-tuning to avoid expensive FAISS rebuilds.", arch:"Dense Inner Product", dim:"d = 768 embeddings", params:"Initialized from DPR NQ/TQA", role:"Finds top-k evidence chunks", href:"../inputs/1_research_papers/rag_lewis_2020.pdf#page=3", pl:"p.3" },
+  bart: { title:"BART-large Generator", desc:"Denoising seq2seq Transformer that concatenates input query x with retrieved passage z to generate fluent answers — even when facts are absent (11.8% NQ EM).", arch:"Parametric Seq2Seq", dim:"400M parameters", params:"Updated via Adam NLL", role:"Synthesizes natural answers", href:"../inputs/1_research_papers/rag_lewis_2020.pdf#page=3", pl:"p.3" },
+  faiss: { title:"FAISS HNSW Wikipedia Index", desc:"Indexes 21M disjoint 100-word chunks from Dec 2018 Wikipedia using Hierarchical Navigable Small World (HNSW) approximate MIPS for sub-linear lookup.", arch:"Non-Parametric Vector Store", dim:"21M passages (Dec 2018)", params:"Human-readable & writable", role:"Hot-swappable external memory", href:"../inputs/1_research_papers/rag_lewis_2020.pdf#page=4", pl:"p.4" }
+};
+function inspect(id) {
+  const d = NODES[id];
+  document.getElementById('ins-title').textContent = d.title;
+  document.getElementById('ins-desc').textContent = d.desc;
+  document.getElementById('ins-arch').textContent = d.arch;
+  document.getElementById('ins-dim').textContent = d.dim;
+  document.getElementById('ins-params').textContent = d.params;
+  document.getElementById('ins-role').textContent = d.role;
+  const link = document.getElementById('ins-link');
+  link.href = d.href;
+  link.textContent = `📄 Open PDF ${d.pl} ↗`;
+}
+function filterPaper(paper, btn) {
+  document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.node').forEach(n => {
+    n.style.opacity = (paper === 'all' || n.dataset.paper === paper) ? '1' : '0.22';
+  });
+}
+function showTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['graph','math','bench','contra'].forEach(id => {
+    const el = document.getElementById('tab-' + id);
+    el.classList.toggle('hidden', id !== name);
+  });
+}
+</script>
+</body>
+</html>

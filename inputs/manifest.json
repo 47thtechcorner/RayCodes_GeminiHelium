@@ -1,0 +1,126 @@
+﻿{
+    "project":  "Gemini Helium — Prompt-Driven Local AI Testbed",
+    "generated_at":  "2026-12-19T15:18:52.0641580+05:30",
+    "total_files":  17,
+    "files":  [
+                  {
+                      "path":  "inputs/1_research_papers/attention_is_all_you_need.pdf",
+                      "size_bytes":  2215244,
+                      "sha256":  "bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697",
+                      "source_url":  "https://arxiv.org/pdf/1706.03762.pdf",
+                      "license":  "arXiv non-exclusive distribution (open access)"
+                  },
+                  {
+                      "path":  "inputs/1_research_papers/bert_pretraining_2018.pdf",
+                      "size_bytes":  775166,
+                      "sha256":  "5692a5514787a8c6727b4ff3b726a3385798bc68e12138d1d4af83947e2acf6e",
+                      "source_url":  "https://arxiv.org/pdf/1810.04805.pdf",
+                      "license":  "arXiv non-exclusive distribution (open access)"
+                  },
+                  {
+                      "path":  "inputs/1_research_papers/rag_lewis_2020.pdf",
+                      "size_bytes":  885323,
+                      "sha256":  "23e3249e9a1e75418d82efecab0ea8c4d033b89c93742f63208d47ce01f21233",
+                      "source_url":  "https://arxiv.org/pdf/2005.11401.pdf",
+                      "license":  "arXiv non-exclusive distribution (open access)"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/demo_walkthrough_clip.mp4",
+                      "size_bytes":  1925143,
+                      "sha256":  "58a87a60693efce615f048c07f3cf419a210b10db633d1385cffb47f588059d4",
+                      "source_url":  "local:381_FINAL_V1.mp4 (00:00:05–00:00:30, 720p H.264 clip)",
+                      "license":  "Creator-owned sample"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/requests_sample/api.py",
+                      "size_bytes":  7152,
+                      "sha256":  "4d15480ac046f089209798e8650476ef4a28ebe6f81b400758f8ef42ec6b5509",
+                      "source_url":  "https://raw.githubusercontent.com/psf/requests/main/src/requests/api.py",
+                      "license":  "Apache-2.0"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/requests_sample/auth.py",
+                      "size_bytes":  12107,
+                      "sha256":  "fdc8bb34a8a5a088b169ca13277d107b0bc94ee63ed5e89dd4f5569d9b2bb04c",
+                      "source_url":  "https://raw.githubusercontent.com/psf/requests/main/src/requests/auth.py",
+                      "license":  "Apache-2.0"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/requests_sample/sessions.py",
+                      "size_bytes":  34072,
+                      "sha256":  "3d2089736ced93b2b405624a943f866d22652b17df06a85eb010f86272fc3e7d",
+                      "source_url":  "https://raw.githubusercontent.com/psf/requests/main/src/requests/sessions.py",
+                      "license":  "Apache-2.0"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/requests_sample/utils.py",
+                      "size_bytes":  36061,
+                      "sha256":  "b879cb3f671cf1c28e8ff9b2b02151bcdb8974b4820a514cfdd1f5a038443cd2",
+                      "source_url":  "https://raw.githubusercontent.com/psf/requests/main/src/requests/utils.py",
+                      "license":  "Apache-2.0"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/synthetic_vuln_app/auth_service.py",
+                      "size_bytes":  572,
+                      "sha256":  "e0e283cb4199592c3d2ebaaeb9ee118164d6094e700a85fd438d62710a721c6e",
+                      "source_url":  "synthetic:local-generated-fixture",
+                      "license":  "MIT (harmless synthetic test fixture)"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/synthetic_vuln_app/config.py",
+                      "size_bytes":  323,
+                      "sha256":  "c3aa2ba55c12e15c9fd2367af99b03a65182de446fac3503a1d0681889558446",
+                      "source_url":  "synthetic:local-generated-fixture",
+                      "license":  "MIT (harmless synthetic test fixture)"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/synthetic_vuln_app/expr_helper.py",
+                      "size_bytes":  443,
+                      "sha256":  "ee878773612a35181a9fcf50a1da3bce658225495f6e0b49f6ead37c77ff3b6b",
+                      "source_url":  "synthetic:local-generated-fixture",
+                      "license":  "MIT (harmless synthetic test fixture)"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/synthetic_vuln_app/README.md",
+                      "size_bytes":  505,
+                      "sha256":  "b38d919d1763146deb7b3a2e3db49fba096937d01861c099ee188a89621289a2",
+                      "source_url":  "synthetic:local-generated-fixture",
+                      "license":  "MIT (harmless synthetic test fixture)"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/synthetic_vuln_app/safe_lookup.py",
+                      "size_bytes":  318,
+                      "sha256":  "5788a3a2b43272385339e06bd573b0c5dc1f5f919b650c64321b3d2a0d66132c",
+                      "source_url":  "synthetic:local-generated-fixture",
+                      "license":  "MIT (harmless synthetic test fixture)"
+                  },
+                  {
+                      "path":  "inputs/2_security_repos/synthetic_vuln_app/session_store.py",
+                      "size_bytes":  446,
+                      "sha256":  "0a039166fb7df0f52153f21266715fadad75b766fc984f8985e560a3e484a8b0",
+                      "source_url":  "synthetic:local-generated-fixture",
+                      "license":  "MIT (harmless synthetic test fixture)"
+                  },
+                  {
+                      "path":  "inputs/3_system_logs/Apache_2k.log",
+                      "size_bytes":  171239,
+                      "sha256":  "c7efa3eb686e3a96bd2f8f4457b2a7887e9cf2f3649327f1b4e87af841363ce8",
+                      "source_url":  "https://raw.githubusercontent.com/logpai/loghub/master/Apache/Apache_2k.log",
+                      "license":  "MIT / Loghub Research Dataset"
+                  },
+                  {
+                      "path":  "inputs/3_system_logs/Linux_2k.log",
+                      "size_bytes":  216485,
+                      "sha256":  "b3e20bc1afe732ab1bf3ed1de4bf9c809e4194e02f7dea911d918e5342e8e173",
+                      "source_url":  "https://raw.githubusercontent.com/logpai/loghub/master/Linux/Linux_2k.log",
+                      "license":  "MIT / Loghub Research Dataset"
+                  },
+                  {
+                      "path":  "inputs/3_system_logs/synthetic_auth_incident.log",
+                      "size_bytes":  2047,
+                      "sha256":  "dd0c42e6bc3090ee60a6a311c683f17bd2a0e84013be7fa3b6e22c64eb31048a",
+                      "source_url":  "synthetic:local-generated-fixture",
+                      "license":  "MIT (harmless synthetic test fixture)"
+                  }
+              ]
+}

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Digital Crime Scene Reconstruction — System Logs</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #070a12; --card: #0e1526; --elev: #141e36; --line: rgba(148,163,184,0.16);
+    --text: #f8fafc; --muted: #94a3b8; --teal: #2dd4bf; --blue: #4f8bff;
+    --amber: #fbbf24; --coral: #ff6b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Plus Jakarta Sans', sans-serif; padding: 32px 24px 68px; line-height: 1.55; }
+  .wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--line); padding-bottom: 16px; }
+  h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 14.5px; margin-top: 4px; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn { background: var(--card); color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .btn.active { background: rgba(45,212,191,0.14); color: var(--teal); border-color: rgba(45,212,191,0.45); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; }
+  .card h2 { font-size: 18.5px; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+  .pill { font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 700; padding: 3px 10px; border-radius: 999px; }
+  .p-red { background: rgba(255,107,107,0.16); color: var(--coral); }
+  .p-amber { background: rgba(251,191,36,0.16); color: var(--amber); }
+  .p-teal { background: rgba(45,212,191,0.16); color: var(--teal); }
+  .p-blue { background: rgba(79,139,255,0.16); color: var(--blue); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .timeline { display: flex; flex-direction: column; gap: 10px; }
+  .ev { display: grid; grid-template-columns: 112px 110px 1fr 110px; gap: 12px; align-items: center; background: var(--elev); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; }
+  .ev.fact { border-left: 3px solid var(--teal); }
+  .ev.hyp { border-left: 3px solid var(--amber); }
+  .ev.crit { border-left: 3px solid var(--coral); }
+  .ts { font-family: 'JetBrains Mono', monospace; font-size: 13px; color: var(--blue); }
+  .note-warn { background: rgba(251,191,36,0.08); border: 1px solid rgba(251,191,36,0.35); border-radius: 12px; padding: 14px 16px; font-size: 14px; color: #fde68a; }
+  @media (max-width: 860px) { .ev { grid-template-columns: 1fr; } .grid-2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <h1>Digital Crime Scene Reconstruction</h1>
+      <p class="sub">Correlated replay across <strong>Loghub Linux_2k.log</strong>, <strong>Apache_2k.log</strong>, and <strong>synthetic_auth_incident.log</strong>.</p>
+    </div>
+    <div class="btn-row">
+      <button class="btn active" onclick="filterEv('all', this)">All Events</button>
+      <button class="btn" onclick="filterEv('fact', this)">Verified Facts</button>
+      <button class="btn" onclick="filterEv('hyp', this)">Hypotheses</button>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <h2>Actor Attribution Graph <span class="pill p-teal">2 Distinct IPs</span></h2>
+      <svg viewBox="0 0 540 210" style="width:100%; height:auto; display:block;">
+        <rect x="16" y="28" width="168" height="62" rx="12" fill="#141e36" stroke="#ff6b6b" stroke-width="2"/>
+        <text x="100" y="54" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800">198.51.100.24</text>
+        <text x="100" y="75" text-anchor="middle" fill="#ff6b6b" font-size="13" font-family="JetBrains Mono">SSH Brute + eval 500</text>
+
+        <rect x="16" y="122" width="168" height="62" rx="12" fill="#141e36" stroke="#fbbf24" stroke-width="2"/>
+        <text x="100" y="148" text-anchor="middle" fill="#fff" font-size="13.5" font-weight="800">198.51.100.89</text>
+        <text x="100" y="169" text-anchor="middle" fill="#fbbf24" font-size="13" font-family="JetBrains Mono">Path Recon (/.env)</text>
+
+        <line x1="184" y1="59" x2="310" y2="85" stroke="#ff6b6b" stroke-width="2.4"/>
+        <line x1="184" y1="153" x2="310" y2="115" stroke="#fbbf24" stroke-width="2.2" stroke-dasharray="6 4"/>
+
+        <rect x="310" y="64" width="210" height="82" rx="14" fill="#0d172c" stroke="#4f8bff" stroke-width="2"/>
+        <text x="415" y="96" text-anchor="middle" fill="#fff" font-size="14" font-weight="800">Host: web-01</text>
+        <text x="415" y="118" text-anchor="middle" fill="#2dd4bf" font-size="13" font-family="JetBrains Mono">Rate-Limited 02:14:02Z</text>
+      </svg>
+    </div>
+
+    <div class="card">
+      <h2>Historical Loghub Context Baseline</h2>
+      <p style="font-size:14px; color:#cbd5e1; margin-bottom:10px;">Authentic Loghub samples establish normal noise vs. synthetic attack anomalies:</p>
+      <div style="display:flex; flex-direction:column; gap:8px; font-size:13.5px; color:var(--muted);">
+        <div><strong style="color:#fff;">Linux_2k.log:</strong> 2,000 authentic syslog lines containing recurring <code>sshd</code> authentication failures and PAM session events.</div>
+        <div><strong style="color:#fff;">Apache_2k.log:</strong> 2,000 authentic httpd error/notice lines showing routine worker startups and <code>mod_jk</code> notices.</div>
+        <div><strong style="color:#fff;">Synthetic Spike:</strong> 14 failed root logins in 20s followed immediately by <code>/api/discount</code> 500/502 errors.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Chronological Incident Replay</h2>
+    <div class="timeline" id="timeline">
+      <div class="ev fact" data-kind="fact"><span class="ts">02:10:01Z</span><span class="pill p-blue">sshd INFO</span><span>Baseline session opened by <code>deploy</code> from internal IP <code>10.10.4.12</code>.</span><span class="pill p-teal">FACT • 99%</span></div>
+      <div class="ev crit" data-kind="fact"><span class="ts">02:12:03Z</span><span class="pill p-red">sshd WARN</span><span>First suspicious password probe burst begins from <code>198.51.100.24</code> (admin, root, ubuntu).</span><span class="pill p-teal">FACT • 98%</span></div>
+      <div class="ev hyp" data-kind="hyp"><span class="ts">02:12:44Z</span><span class="pill p-amber">apache 404</span><span><code>198.51.100.89</code> probes <code>/.env</code> and <code>/wp-login.php</code>. Hypothesis: coordinated recon sharing <code>/24</code> subnet.</span><span class="pill p-amber">HYP • 62%</span></div>
+      <div class="ev crit" data-kind="fact"><span class="ts">02:13:02Z</span><span class="pill p-red">sshd ERROR</span><span>Brute-force spike: 14 failed <code>root</code> logins within 20s from <code>198.51.100.24</code>.</span><span class="pill p-teal">FACT • 99%</span></div>
+      <div class="ev crit" data-kind="fact"><span class="ts">02:13:19Z</span><span class="pill p-red">apache 500</span><span><code>/api/discount</code> throws <code>SyntaxError in eval</code>, <code>ZeroDivisionError</code>, and 502 worker restart from same IP.</span><span class="pill p-teal">FACT • 97%</span></div>
+      <div class="ev fact" data-kind="fact"><span class="ts">02:14:02Z</span><span class="pill p-teal">firewall</span><span>Automated rate limit blocks <code>198.51.100.24</code> for 300 seconds; health checks stay green.</span><span class="pill p-teal">FACT • 99%</span></div>
+    </div>
+  </div>
+
+  <div class="note-warn">
+    <strong>Honest Helium Quirk Observed (Medium vs. High Thinking):</strong> On <strong>Medium</strong> thinking, Helium initially lumped both <code>198.51.100.24</code> and <code>198.51.100.89</code> into a single attacker node simply because they share the <code>198.51.100.0/24</code> range. Switching to <strong>High</strong> thinking separated the verified facts cleanly and labeled the coordination link as a 62% confidence hypothesis.
+  </div>
+</div>
+
+<script>
+function filterEv(kind, btn) {
+  document.querySelectorAll('.btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.ev').forEach(el => {
+    if (kind === 'all' || el.dataset.kind === kind) el.style.display = 'grid';
+    else el.style.display = 'none';
+  });
+}
+</script>
+</body>
+</html>
+

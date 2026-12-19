@@ -1,0 +1,7 @@
+assets/
+.venv/
+__pycache__/
+models/
+*.log
+.env
+.DS_Store
