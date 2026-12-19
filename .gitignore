@@ -5,3 +5,4 @@ models/
 *.log
 .env
 .DS_Store
+!inputs/3_system_logs/*.log

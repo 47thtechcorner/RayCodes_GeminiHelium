@@ -1,0 +1,19 @@
+2026-12-18T02:10:01Z host=web-01 svc=sshd level=INFO event=session_opened user=deploy src=10.10.4.12
+2026-12-18T02:11:14Z host=web-01 svc=apache level=INFO status=200 path=/health latency_ms=11 src=10.10.4.5
+2026-12-18T02:12:03Z host=web-01 svc=sshd level=WARN event=auth_failed user=admin src=198.51.100.24 method=password
+2026-12-18T02:12:06Z host=web-01 svc=sshd level=WARN event=auth_failed user=root src=198.51.100.24 method=password
+2026-12-18T02:12:09Z host=web-01 svc=sshd level=WARN event=auth_failed user=ubuntu src=198.51.100.24 method=password
+2026-12-18T02:12:12Z host=web-01 svc=sshd level=WARN event=auth_failed user=admin src=198.51.100.24 method=password
+2026-12-18T02:12:41Z host=web-01 svc=apache level=INFO status=200 path=/docs latency_ms=18 src=198.51.100.89
+2026-12-18T02:12:44Z host=web-01 svc=apache level=WARN status=404 path=/.env latency_ms=6 src=198.51.100.89
+2026-12-18T02:12:45Z host=web-01 svc=apache level=WARN status=404 path=/wp-login.php latency_ms=5 src=198.51.100.89
+2026-12-18T02:13:02Z host=web-01 svc=sshd level=ERROR event=auth_failed_spike user=root count=14 window_s=20 src=198.51.100.24
+2026-12-18T02:13:19Z host=web-01 svc=apache level=ERROR status=500 path=/api/discount error="SyntaxError in eval" src=198.51.100.24
+2026-12-18T02:13:21Z host=web-01 svc=apache level=ERROR status=500 path=/api/discount error="ZeroDivisionError" src=198.51.100.24
+2026-12-18T02:13:24Z host=web-01 svc=apache level=ERROR status=502 path=/api/discount error="Upstream worker restart" src=198.51.100.24
+2026-12-18T02:13:45Z host=web-01 svc=sshd level=INFO event=session_opened user=ops_backup src=10.10.4.18
+2026-12-18T02:14:02Z host=web-01 svc=firewall level=INFO action=rate_limit_triggered src=198.51.100.24 duration_s=300
+2026-12-18T02:14:10Z host=web-01 svc=apache level=INFO status=200 path=/health latency_ms=14 src=10.10.4.5
+2026-12-18T02:14:33Z host=web-01 svc=apache level=INFO status=200 path=/status latency_ms=9 src=198.51.100.89
+2026-12-18T02:15:01Z host=web-01 svc=cron level=INFO job=logrotate status=ok
+
